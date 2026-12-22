@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Quran on rabbit r1</title>
+<link rel="icon" href="icon.png">
+<style>
+  body { margin: 0; padding: 40px 20px; background: #101c3a; color: #f1ead9; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 380px; margin: 0 auto; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; color: #e3bd68; text-wrap: balance; }
+  #qr { background: #fff; padding: 16px; margin: 24px 0; }
+  #qr svg { display: block; width: 100%; height: auto; }
+  #warn { background: #1b2b54; padding: 12px 16px; margin: 24px 0; }
+  a { color: #e3bd68; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Install Quran on your rabbit r1</h1>
+  <p>Scan this code with the r1 camera, then confirm the install on the r1.</p>
+  <p id="warn" hidden>This page is running on your computer, so the r1 can’t reach it. Host the folder on an https address and open install.html there.</p>
+  <div id="qr"></div>
+  <p><a href="./">Open the app in this browser</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+  const base = new URL('./', location.href).href;
+  document.getElementById('warn').hidden = location.protocol === 'https:';
+  const qr = qrcode(0, 'M');
+  qr.addData(JSON.stringify({
+    title: 'Quran',
+    url: base,
+    description: 'Stream the whole Quran from over 200 reciters',
+    iconUrl: base + 'icon.png',
+    themeColor: '#101c3a',
+  }));
+  qr.make();
+  document.getElementById('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=240, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#101c3a">
+<title>Quran</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app">
+
+  <section id="player" class="view">
+    <button id="openReciter" class="reciter"><span id="reciterName"></span><small id="styleName"></small></button>
+    <button id="openSurah" class="title">
+      <span id="surahAr" lang="ar" dir="rtl"></span>
+      <span id="surahSub"></span>
+    </button>
+    <div class="seek">
+      <div id="bar" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div>
+      <div class="times" dir="ltr"><span id="now">0:00</span><span id="status" role="status"></span><span id="total">0:00</span></div>
+    </div>
+    <div class="controls" dir="ltr">
+      <button id="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+      <button id="play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14l11-7z"/></svg></button>
+      <button id="next"><svg viewBox="0 0 24 24"><path d="M15.500 5H18v14h-2.500zM5 5v14l9.500-7z"/></svg></button>
+    </div>
+    <nav>
+      <button id="navSurahs"></button>
+      <button id="navReciters"></button>
+      <button id="navOptions"></button>
+    </nav>
+  </section>
+
+  <section id="list" class="view" hidden>
+    <header>
+      <button id="back"><svg viewBox="0 0 24 24"><path d="M15.500 4.500 8 12l7.500 7.500" fill="none" stroke="currentColor" stroke-width="2.500"/></svg></button>
+      <h1 id="listTitle"></h1>
+      <button id="jump"></button>
+    </header>
+    <div id="rows"></div>
+  </section>
+
+  <div id="hud" aria-hidden="true"><span id="hudText"></span><i><b id="hudFill"></b></i></div>
+</main>
+<script src="js/surahs.js"></script>
+<script src="js/reciters.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
