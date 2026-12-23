@@ -5,6 +5,12 @@
   font-display: swap;
   unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
 }
+/* King Fahd Complex font. The Mushaf text is encoded for it, so there is no fallback: see loadMushaf. */
+@font-face {
+  font-family: "Hafs";
+  src: url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2");
+  font-display: block;
+}
 :root {
   --indigo: #101c3a;
   --raised: #1b2b54;
@@ -53,7 +59,7 @@ svg { display: block; fill: currentColor; }
 #play svg { width: 30px; height: 30px; }
 
 nav { flex: none; display: flex; height: 40px; border-top: 1px solid var(--line); }
-nav button { flex: 1; font-size: 13px; }
+nav button { flex: 1 1 auto; font-size: 13px; }
 nav button + button { border-inline-start: 1px solid var(--line); }
 
 button:active { opacity: .65; }
@@ -89,10 +95,62 @@ header h1 { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-spac
 #rows.grid .row { height: 38px; padding: 0; justify-content: center; background: var(--raised); }
 #rows.grid .row.focus { background: var(--gold); color: var(--indigo); box-shadow: none; }
 
-/* Volume overlay */
+/* Mushaf */
+#mushaf {
+  --paper: #fbf4e0; --ink: #1d1a14; --mark: #9a6a14; --on: #f0dca6; --edge: #dcc88f;
+  background: var(--paper); color: var(--ink);
+}
+#mushaf.night { --paper: #0c1428; --ink: #efe7d3; --mark: #e3bd68; --on: #2a3a68; --edge: #2b3d6c; }
+.mtop, .mbar { flex: none; display: flex; align-items: center; }
+.mtop { height: 30px; border-bottom: 3px double var(--edge); }
+.mbar { height: 36px; border-top: 3px double var(--edge); }
+.mbar button { flex: 1; height: 100%; display: grid; place-items: center; color: var(--mark); }
+.mbar svg { width: 20px; height: 20px; }
+#mPlay svg { width: 28px; height: 28px; }
+#mClose { width: 34px; height: 100%; display: grid; place-items: center; color: var(--mark); }
+#mClose svg { width: 16px; height: 16px; }
+#mIndex { flex: 1; min-width: 0; height: 100%; text-align: start; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mPlace { flex: none; padding-inline-end: 10px; font-size: 11px; color: var(--mark); font-variant-numeric: tabular-nums; }
+#page {
+  position: relative; flex: 1; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; padding: 6px 12px 14px;
+  font-family: "Hafs"; font-size: 23px; line-height: 1.85; text-align: justify; text-align-last: center;
+}
+#page::-webkit-scrollbar { display: none; }
+#page p { font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.5; text-align: center; padding-top: 70px; }
+.v { cursor: pointer; }
+.v.on { background: var(--on); }
+.v i { font-style: normal; color: var(--mark); }
+/* Ta'anuq: three dots drawn over the word, leaving the text itself alone */
+.tq { position: relative; }
+.tq.dots::after {
+  content: ""; position: absolute; left: -.16em; top: .02em; width: .34em; height: .3em; pointer-events: none;
+  background:
+    radial-gradient(circle, currentColor 60%, transparent 70%) 50% 0 / .13em .13em no-repeat,
+    radial-gradient(circle, currentColor 60%, transparent 70%) 0 100% / .13em .13em no-repeat,
+    radial-gradient(circle, currentColor 60%, transparent 70%) 100% 100% / .13em .13em no-repeat;
+}
+.tql {
+  position: absolute; right: 0; width: 12px; transform: translateY(-50%); writing-mode: vertical-rl;
+  font: 10px/12px system-ui, sans-serif; color: var(--mark); white-space: nowrap; pointer-events: none;
+}
+.sura {
+  position: relative; margin: 8px 0 4px; padding: 3px 0; text-align: center; line-height: 1.5; font-size: 22px;
+  font-family: "Reem Kufi", system-ui, sans-serif; color: var(--gold); background: var(--indigo);
+  border: 1px solid var(--gold); outline: 2px solid var(--indigo);
+}
+/* Eight-point stars at both ends of the surah band */
+.sura::before, .sura::after {
+  content: ""; position: absolute; top: 50%; width: 16px; height: 16px; margin-top: -8px; background: var(--gold);
+  clip-path: polygon(50% 0, 65% 15%, 85% 15%, 85% 35%, 100% 50%, 85% 65%, 85% 85%, 65% 85%, 50% 100%, 35% 85%, 15% 85%, 15% 65%, 0 50%, 15% 35%, 15% 15%, 35% 15%);
+}
+.sura::before { right: 9px; }
+.sura::after { left: 9px; }
+.basmala { text-align: center; }
+
+/* Volume and message overlay */
 #hud {
   position: absolute; left: 50px; right: 50px; top: 8px; padding: 8px 12px; background: var(--raised);
-  text-align: center; font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none;
+  text-align: center; color: var(--text); font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none;
 }
 #hud.show { opacity: 1; }
 #hud i { display: block; height: 4px; margin-top: 6px; background: var(--line); }
