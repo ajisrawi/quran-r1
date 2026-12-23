@@ -101,22 +101,27 @@ header h1 { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-spac
   background: var(--paper); color: var(--ink);
 }
 #mushaf.night { --paper: #0c1428; --ink: #efe7d3; --mark: #e3bd68; --on: #2a3a68; --edge: #2b3d6c; }
-.mtop, .mbar { flex: none; display: flex; align-items: center; }
-.mtop { height: 30px; border-bottom: 3px double var(--edge); }
-.mbar { height: 36px; border-top: 3px double var(--edge); }
-.mbar button { flex: 1; height: 100%; display: grid; place-items: center; color: var(--mark); }
-.mbar svg { width: 20px; height: 20px; }
-#mPlay svg { width: 28px; height: 28px; }
-#mClose { width: 34px; height: 100%; display: grid; place-items: center; color: var(--mark); }
-#mClose svg { width: 16px; height: 16px; }
-#mIndex { flex: 1; min-width: 0; height: 100%; text-align: start; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#mPlace { flex: none; padding-inline-end: 10px; font-size: 11px; color: var(--mark); font-variant-numeric: tabular-nums; }
-#page {
-  position: relative; flex: 1; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; padding: 6px 12px 14px;
-  font-family: "Hafs"; font-size: 23px; line-height: 1.85; text-align: justify; text-align-last: center;
+#mTop {
+  flex: none; height: 22px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; line-height: 1; white-space: nowrap; border-bottom: 1px solid var(--edge);
 }
-#page::-webkit-scrollbar { display: none; }
-#page p { font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.5; text-align: center; padding-top: 70px; }
+#mPlace { font-size: 11px; color: var(--mark); font-variant-numeric: tabular-nums; }
+#mBar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex;
+  background: var(--paper); border-top: 3px double var(--edge);
+}
+#mBar button { flex: 1; display: grid; place-items: center; color: var(--mark); }
+#mBar svg { width: 20px; height: 20px; }
+#mPlay svg { width: 28px; height: 28px; }
+/* layout() cuts the text into screens of whole lines; #clip shows one of them */
+#page {
+  flex: 1; min-height: 0; overflow: hidden; touch-action: none;
+  display: flex; flex-direction: column; justify-content: center;
+  font-family: "Hafs"; line-height: var(--line-h, 1.85); text-align: justify; text-align-last: center;
+}
+#clip { flex: none; overflow: hidden; padding: 0 12px; }
+#text { display: flow-root; position: relative; }
+#page p { font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.5; text-align: center; }
 .v { cursor: pointer; }
 .v.on { background: var(--on); }
 .v i { font-style: normal; color: var(--mark); }
@@ -130,11 +135,11 @@ header h1 { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-spac
     radial-gradient(circle, currentColor 60%, transparent 70%) 100% 100% / .13em .13em no-repeat;
 }
 .tql {
-  position: absolute; right: 0; width: 12px; transform: translateY(-50%); writing-mode: vertical-rl;
+  position: absolute; right: -12px; width: 12px; transform: translateY(-50%); writing-mode: vertical-rl;
   font: 10px/12px system-ui, sans-serif; color: var(--mark); white-space: nowrap; pointer-events: none;
 }
 .sura {
-  position: relative; margin: 8px 0 4px; padding: 3px 0; text-align: center; line-height: 1.5; font-size: 22px;
+  position: relative; height: calc(var(--line-h) - 10px); margin: 5px 2px; text-align: center; line-height: calc(var(--line-h) - 14px); font-size: .95em;
   font-family: "Reem Kufi", system-ui, sans-serif; color: var(--gold); background: var(--indigo);
   border: 1px solid var(--gold); outline: 2px solid var(--indigo);
 }

@@ -8,12 +8,12 @@ It is a plain static site with no build step.
 
 | r1 control | Player | Mushaf | Lists |
 |---|---|---|---|
-| Scroll wheel | Volume | Scroll, then turn the page | Move selection |
+| Scroll wheel | Volume | Turn the screen | Move selection |
 | Side button | Play / pause | Play / pause | Choose |
-| Side button, double click | Next surah | Next page | |
+| Side button, double click | Next surah | Next screen | |
 | Side button, hold | Open surahs | Close | Back |
 
-Touch works everywhere. In the Mushaf, tap a verse to hear it, swipe to turn the page, and tap the surah name for the index. Tap a star to pin a reciter to the top.
+Touch works everywhere. In the Mushaf, tap a verse to hear it, swipe to turn the page, and tap the top line for the buttons (index, play, night colors). Nothing scrolls: each page is cut into screens of whole lines, shown as 2/4 beside the page number. Tap a star to pin a reciter to the top.
 
 On a computer: arrow up/down is the wheel, Enter is the side button, Escape is hold.
 

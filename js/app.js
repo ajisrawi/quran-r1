@@ -40,7 +40,7 @@ const SPEEDS = [1, 1.25, 1.5, 0.75];
 const state = {
   reciter: 123, style: 0, surah: 1, pos: 0, dur: 0,
   volume: 1, speed: 1, after: 'next', lang: 'en', fullOnly: false, favs: [], saved: 0,
-  mPage: 0, mFor: 0, mSize: 1, mNight: false,
+  mPage: 0, mPart: 0, mFor: 0, mSize: 1, mNight: false,
 };
 let reciters = RECITERS;
 let sleep = 0, sleepAt = 0;
@@ -450,7 +450,6 @@ function showOptions(focus = 0) {
 let mushafOpen = false;
 let mushaf = null;          // { juz, pages, pageOf: 'surah:verse' -> page }
 let following = true;       // turn pages with the audio
-let holdUntil = 0;          // the reader scrolled by hand: leave the page alone until then
 let activeKey = '';
 const SIZES = [19, 23, 28];
 const pageEl = $('page');
@@ -506,30 +505,84 @@ async function follow() {
   if (!mushafOpen || surah !== state.surah) return;
   const verse = times ? verseAt(times, state.pos) : 0;
   const key = surah + ':' + (verse || 1), page = mushaf.pageOf[key];
-  if (following && wantPlay && page !== state.mPage && (times || state.pos < 2)) renderPage(page);
+  const lead = following && wantPlay && (times || state.pos < 2);
+  if (lead && page !== state.mPage) renderPage(page, key);
   if (!times || (!wantPlay && !state.pos)) return;
   if (key !== activeKey || !pageEl.querySelector('.v.on')) {
     activeKey = key;
     pageEl.querySelector('.v.on')?.classList.remove('on');
     pageEl.querySelector(`[data-k="${key}"]`)?.classList.add('on');
   }
-  if (page === state.mPage) following = true;
-  const el = pageEl.querySelector('.v.on');
-  if (!el || !wantPlay || Date.now() < holdUntil) return;
-  // Verses taller than the screen scroll along as they are recited.
-  const box = pageEl.getBoundingClientRect(), r = el.getBoundingClientRect();
-  const [from, to] = times[(verse || 1) - 1];
-  const part = r.height > box.height - 20 ? Math.min(1, Math.max(0, (state.pos - from) / (to - from))) : 0;
-  let top = pageEl.scrollTop + r.top - box.top + part * r.height - (part ? box.height * 0.35 : 8);
-  if (!part && r.top >= box.top && r.bottom <= box.bottom) return;
-  top = Math.min(pageEl.scrollHeight - pageEl.clientHeight, Math.max(0, top));
-  if (Math.abs(top - pageEl.scrollTop) > 24) pageEl.scrollTo({ top, behavior: 'smooth' });
+  if (page !== state.mPage) return;
+  const part = partAt(times, verse || 1);
+  if (part === state.mPart) following = true;
+  else if (lead) showPart(part);
+}
+// The screen being recited. A verse longer than one screen is followed by its share of the time.
+function partAt(times, verse) {
+  const [first, last] = linesOf(pageEl.querySelector(`[data-k="${state.surah}:${verse}"]`));
+  const [from, to] = times[verse - 1];
+  const done = Math.min(0.999, Math.max(0, (state.pos - from) / (to - from || 1)));
+  return partOf(first + Math.floor(done * (last - first + 1)));
 }
 
-function renderPage(n, at = 'top') {
+/* Each page of the Mushaf is cut into screens ("parts") of whole lines, so nothing scrolls.
+   Every line, surah band and basmala is exactly lineH tall, and a surah always starts a new screen. */
+let parts = [], lineH = 0; // parts: [first line, line count, surah]
+const partOf = line => Math.max(0, parts.filter(p => p[0] <= line).length - 1);
+function linesOf(el) {
+  const top = $('text').getBoundingClientRect().top, rects = [...el.getClientRects()].filter(r => r.width > 1);
+  const line = r => Math.floor((r.top + r.height / 2 - top) / lineH);
+  return [line(rects[0]), line(rects[rects.length - 1])];
+}
+function layout() {
+  const text = $('text'), size = SIZES[state.mSize];
+  lineH = Math.round(size * 1.85);
+  pageEl.style.fontSize = size + 'px';
+  pageEl.style.setProperty('--line-h', lineH + 'px');
+  const fit = Math.floor(pageEl.clientHeight / lineH), total = Math.round(text.offsetHeight / lineH);
+  const starts = [...text.querySelectorAll('.sura')].map(h => [Math.round(h.offsetTop / lineH), +h.dataset.s]);
+  if (!starts.length || starts[0][0] > 0) starts.unshift([0, mushaf.pages[state.mPage - 1][0][0]]);
+  parts = [];
+  starts.forEach(([line, surah], i) => {
+    let left = (starts[i + 1]?.[0] ?? total) - line;
+    // Share the lines out evenly rather than leaving one alone on the last screen.
+    for (let screens = Math.ceil(left / fit); screens > 0; screens--) {
+      const n = Math.ceil(left / screens);
+      parts.push([line, n, surah]);
+      line += n;
+      left -= n;
+    }
+  });
+  labelTaanuq();
+}
+function showPart(i) {
+  state.mPart = Math.min(parts.length - 1, Math.max(0, i));
+  const [line, n, surah] = parts[state.mPart];
+  $('clip').style.height = n * lineH + 'px';
+  $('text').style.transform = `translateY(${-line * lineH}px)`;
+  surahInView = surah;
+  $('mSurah').textContent = 'سورة ' + SURAHS[surah - 1][1];
+  $('mPlace').textContent = t().place(mushaf.juz[state.mPage - 1], state.mPage) + (parts.length > 1 ? ` · ${state.mPart + 1}/${parts.length}` : '');
+}
+// First verse starting on this screen, or the one running through it.
+function verseInView() {
+  const [line, n] = parts[state.mPart];
+  let key = '';
+  for (const v of pageEl.querySelectorAll('.v')) {
+    const first = linesOf(v)[0];
+    if (first >= line + n) break;
+    key = v.dataset.k;
+    if (first >= line) break;
+  }
+  return key;
+}
+
+// at: a screen number, or the surah ('s2') or verse ('2:5') to open at.
+function renderPage(n, at = 0) {
   state.mPage = Math.min(604, Math.max(1, n));
   const verses = mushaf.pages[state.mPage - 1];
-  pageEl.innerHTML = verses.map(([s, a, text]) => {
+  pageEl.innerHTML = '<div id="clip"><div id="text">' + verses.map(([s, a, text]) => {
     const words = text.replace(/\s*[\u0660-\u0669]+$/, ''), number = text.match(/[\u0660-\u0669]+$/)[0];
     const head = a > 1 ? '' : `<div class="sura" data-s="${s}">سورة ${SURAHS[s - 1][1]}</div>` +
       (s === 1 || s === 9 ? '' : `<div class="basmala">${mushaf.pages[0][0][2].replace(/\s*[\u0660-\u0669]+$/, '')}</div>`);
@@ -538,24 +591,15 @@ function renderPage(n, at = 'top') {
       // Some words already carry the dots in the Madinah text.
       ? `<span class="tq${w.includes('\u06DB') ? '' : ' dots'}${stops[i] ? ' first' : ''}">${w}</span>` : w)).join(' ');
     return `${head}<span class="v" data-k="${s}:${a}">${shown}\u00a0<i>${number}</i></span> `;
-  }).join('');
-  pageEl.style.fontSize = SIZES[state.mSize] + 'px';
+  }).join('') + '</div></div>';
+  layout();
   $('mushaf').classList.toggle('night', state.mNight);
-  $('mPlace').textContent = t().place(mushaf.juz[state.mPage - 1], state.mPage);
-  labelTaanuq();
   activeKey = '';
-  if (at === 'bottom') pageEl.scrollTop = pageEl.scrollHeight;
-  else if (at === 'top') pageEl.scrollTop = 0;
-  else pageEl.scrollTop = pageEl.querySelector(`[data-s="${at}"], [data-k="${at}"]`)?.offsetTop - 6 || 0; // surah or verse
-  titleSurah();
+  showPart(typeof at === 'number' ? at
+    : at[0] === 's' ? parts.findIndex(p => p[2] === +at.slice(1))
+    : partOf(linesOf(pageEl.querySelector(`[data-k="${at}"]`))[0]));
 }
-// The surah at the top of the screen, which can change partway down a page.
 let surahInView = 1;
-function titleSurah() {
-  surahInView = mushaf.pages[state.mPage - 1][0][0];
-  for (const h of pageEl.querySelectorAll('.sura')) if (h.offsetTop <= pageEl.scrollTop + 60) surahInView = +h.dataset.s;
-  $('mSurah').textContent = 'سورة ' + SURAHS[surahInView - 1][1];
-}
 
 // The word "mu'anaqah" in the margin beside each pair, as printed mushafs have it.
 function labelTaanuq() {
@@ -565,16 +609,25 @@ function labelTaanuq() {
     label.className = 'tql';
     label.textContent = 'معانقة';
     label.style.top = w.offsetTop + w.offsetHeight / 2 + 'px';
-    pageEl.append(label);
+    $('text').append(label);
   }
+}
+
+// The buttons lie over the page, so they show only for a moment.
+let barTimer;
+function showBar(on) {
+  clearTimeout(barTimer);
+  $('mBar').hidden = !on;
+  if (on) barTimer = setTimeout(() => showBar(false), 4000);
 }
 
 async function showMushaf(page, at) {
   view = null;
   screen('mushaf');
   $('mushaf').classList.toggle('night', state.mNight);
-  const names = { mClose: 'back', mNext: 'nextPage', mPrev: 'prevPage', mSize: 'size', mNight: 'night', mIndex: 'surahs' };
+  const names = { mTop: 'options', mClose: 'back', mNext: 'nextPage', mPrev: 'prevPage', mSize: 'size', mNight: 'night', mIndex: 'surahs' };
   for (const id in names) $(id).setAttribute('aria-label', t()[names[id]]);
+  showBar(true);
   if (!mushaf) {
     $('mSurah').textContent = $('mPlace').textContent = '';
     pageEl.innerHTML = `<p>${t().loading}</p>`;
@@ -584,36 +637,37 @@ async function showMushaf(page, at) {
     }
     if (!mushafOpen) return;
   }
-  holdUntil = 0;
   if (page) {
     following = false;
     renderPage(page, at);
   } else if (!state.mPage || state.mFor !== state.surah) {
     // Opened from the player after choosing another surah: go to that surah.
     following = true;
-    renderPage(mushaf.pageOf[state.surah + ':1'], state.surah);
+    renderPage(mushaf.pageOf[state.surah + ':1'], 's' + state.surah);
   } else {
     following = wantPlay;
-    renderPage(state.mPage);
+    renderPage(state.mPage, state.mPart);
   }
   state.mFor = state.surah;
   save();
   follow();
 }
-function turn(d, at) {
-  if (!mushaf || state.mPage + d < 1 || state.mPage + d > 604) return;
+function turn(d) {
+  if (!mushaf || !parts.length) return;
+  const part = state.mPart + d, page = state.mPage + d;
+  if (parts[part]) showPart(part);
+  else if (page < 1 || page > 604) return;
+  else renderPage(page, d < 0 ? Infinity : 0);
   following = false;
-  holdUntil = 0;
-  renderPage(state.mPage + d, at);
   save();
   follow();
 }
-function scrollPage(d) {
-  const max = pageEl.scrollHeight - pageEl.clientHeight;
-  if (d > 0 && pageEl.scrollTop >= max - 2) return turn(1);
-  if (d < 0 && pageEl.scrollTop <= 1) return turn(-1, 'bottom');
-  holdUntil = Date.now() + 8000;
-  pageEl.scrollTop += d * 64;
+// One screen per wheel movement, even when it reports several steps at once.
+let wheelAt = 0;
+function wheelPage(d) {
+  if (Date.now() - wheelAt < 200) return;
+  wheelAt = Date.now();
+  turn(d);
 }
 
 async function playVerse(s, a) {
@@ -627,7 +681,6 @@ async function playVerse(s, a) {
   }
   const at = times && a > 1 ? times[a - 1][0] : 0;
   following = true;
-  holdUntil = 0;
   state.mFor = s;
   if (before === s && loaded && !audio.error && audio.readyState) {
     seek(at);
@@ -640,30 +693,29 @@ async function playVerse(s, a) {
   save();
   follow();
 }
-// Play button: resume if the paused verse is on this page, otherwise recite this page.
+// Play button: resume if the paused verse is on this page, otherwise recite from this screen.
 async function mushafPlay() {
   if (wantPlay || !mushaf) return toggle();
   const times = await timing();
   const verse = times ? verseAt(times, state.pos) || 1 : 1;
-  if (state.pos > 0 && (!times || mushaf.pageOf[state.surah + ':' + verse] === state.mPage)) {
+  if (state.pos > 0 && (!times || (mushaf.pageOf[state.surah + ':' + verse] === state.mPage && partAt(times, verse) === state.mPart))) {
     following = true;
     return toggle();
   }
-  const [s, a] = mushaf.pages[state.mPage - 1][0];
-  playVerse(s, a);
+  playVerse(...verseInView().split(':').map(Number));
 }
 
 function showIndex() {
   if (!mushaf) return;
   const now = surahInView, isAr = state.lang === 'ar';
-  const back = () => showMushaf(state.mPage);
+  const back = () => showMushaf(state.mPage, state.mPart);
   show({
     title: t().mushaf, focus: now - 1, back, jumpLabel: t().juz,
     items: SURAHS.map(([en, ar], i) => {
       const page = mushaf.pageOf[i + 1 + ':1'];
       return {
         num: i + 1, label: isAr ? ar : en, sub: `${t().page} ${page}`, end: isAr ? '' : ar,
-        current: i + 1 === now, pick: () => showMushaf(page, i + 1),
+        current: i + 1 === now, pick: () => showMushaf(page, 's' + (i + 1)),
       };
     }),
     jump: () => show({
@@ -682,21 +734,19 @@ $('mPlay').onclick = mushafPlay;
 $('mNight').onclick = () => { state.mNight = !state.mNight; $('mushaf').classList.toggle('night', state.mNight); save(); };
 $('mSize').onclick = () => {
   if (!mushaf) return;
-  // Keep the same place in the text when it reflows.
-  const at = pageEl.scrollTop / pageEl.scrollHeight;
+  const key = verseInView(); // keep the place when the text reflows
   state.mSize = (state.mSize + 1) % SIZES.length;
-  pageEl.style.fontSize = SIZES[state.mSize] + 'px';
-  labelTaanuq();
-  pageEl.scrollTop = at * pageEl.scrollHeight;
+  renderPage(state.mPage, key);
   save();
+  follow();
 };
-pageEl.addEventListener('scroll', () => { if (mushafOpen && mushaf) titleSurah(); }, { passive: true });
+$('mTop').onclick = () => showBar($('mBar').hidden);
+$('mBar').addEventListener('click', () => { if (mushafOpen) showBar(true); });
 let touchAt = null, swiped = false;
 pageEl.addEventListener('touchstart', e => {
   touchAt = [e.touches[0].clientX, e.touches[0].clientY];
   swiped = false;
 }, { passive: true });
-pageEl.addEventListener('touchmove', () => { holdUntil = Date.now() + 8000; }, { passive: true });
 pageEl.addEventListener('touchend', e => {
   if (!touchAt) return;
   const dx = e.changedTouches[0].clientX - touchAt[0], dy = e.changedTouches[0].clientY - touchAt[1];
@@ -704,7 +754,6 @@ pageEl.addEventListener('touchend', e => {
   // Right to left book: swiping right brings the next page.
   if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = true; turn(dx > 0 ? 1 : -1); }
 }, { passive: true });
-pageEl.addEventListener('wheel', () => { holdUntil = Date.now() + 8000; }, { passive: true });
 pageEl.addEventListener('click', e => {
   const v = e.target.closest('.v');
   if (v && !swiped) playVerse(...v.dataset.k.split(':').map(Number));
@@ -728,7 +777,7 @@ $('openReciter').onclick = $('navReciters').onclick = () => showReciters();
 $('navOptions').onclick = () => showOptions();
 
 /* ---------- r1 hardware ---------- */
-const wheel = d => (view ? setFocus(view.focus + d) : mushafOpen ? mushaf && scrollPage(d) : changeVolume(-d * 0.05));
+const wheel = d => (view ? setFocus(view.focus + d) : mushafOpen ? wheelPage(d) : changeVolume(-d * 0.05));
 let clickTimer = 0;
 function sideClick() {
   if (view) return view.items[view.focus]?.pick();
